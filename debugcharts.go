@@ -122,6 +122,13 @@ func (s *server) gatherData() {
 				Mutex:        pprof.Lookup("mutex").Count(),
 				Threadcreate: pprof.Lookup("threadcreate").Count(),
 			}
+
+			cpuTimes, err := myProcess.Times()
+			if err != nil {
+				cpuTimes = &cpu.TimesStat{}
+			}
+
+			mutex.Lock()
 			data.Pprof = append(data.Pprof, PprofPair{
 				uint64(nowUnix) * 1000,
 				u.Block,
@@ -131,11 +138,6 @@ func (s *server) gatherData() {
 				u.Threadcreate,
 			})
 
-			cpuTimes, err := myProcess.Times()
-			if err != nil {
-				cpuTimes = &cpu.TimesStat{}
-			}
-
 			if prevUserTime != 0 {
 				u.CPUUser = cpuTimes.User - prevUserTime
 				u.CPUSys = cpuTimes.System - prevSysTime
@@ -144,8 +146,6 @@ func (s *server) gatherData() {
 
 			prevUserTime = cpuTimes.User
 			prevSysTime = cpuTimes.System
-
-			mutex.Lock()
 
 			bytesAllocated := ms.Alloc
 			u.BytesAllocated = bytesAllocated
